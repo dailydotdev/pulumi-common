@@ -11,6 +11,7 @@ import {
   configureResources,
   configureSidecarResources,
   configureTerminationGracePeriod,
+  podSafeToEvictAnnotations,
   safeToEvictAnnotations,
 } from './common';
 
@@ -81,7 +82,7 @@ export class KubernetesRedisCluster extends pulumi.ComponentResource {
           },
           redis: {
             // Pod-level: this is the annotation the autoscaler actually reads.
-            podAnnotations: safeToEvictAnnotations(args.safeToEvict),
+            ...podSafeToEvictAnnotations(args),
             resources: configureResources({
               isAdhocEnv: args.isAdhocEnv,
               memorySizeGb: args.memorySizeGb,

@@ -16,6 +16,7 @@ import {
   configurePriorityClass,
   configureResources,
   configureSidecarResources,
+  podSafeToEvictAnnotations,
   safeToEvictAnnotations,
 } from './common';
 import {
@@ -66,7 +67,7 @@ export class KubernetesSentinel extends ComponentResource {
 
     const redisInstance = {
       // Pod-level: this is the annotation the autoscaler actually reads.
-      podAnnotations: safeToEvictAnnotations(args.safeToEvict),
+      ...podSafeToEvictAnnotations(args),
       disableCommands: args.disableCommands ?? [],
       persistence: configurePersistence({
         memorySizeGb: args.memorySizeGb,

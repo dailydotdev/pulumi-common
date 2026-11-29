@@ -40,6 +40,15 @@ export type CommonK8sRedisArgs = Partial<AdhocEnv & PriorityClassInput> & {
   timeout?: Input<number>;
   safeToEvict?: Input<boolean>;
   /**
+   * Whether to also put the safe-to-evict annotation on the Redis pods (the
+   * annotation the cluster autoscaler reads), not only on the StatefulSet.
+   *
+   * Defaults to `true`. Set it to `false` to keep the pre-2.21.10 output: the
+   * annotation stays on the StatefulSet only, no pod annotation is rendered,
+   * and the autoscaler is free to evict the pods.
+   */
+  annotatePodsSafeToEvict?: boolean;
+  /**
    * Termination grace period (in seconds) for the Redis pods. On SIGTERM Redis
    * flushes its AOF/RDB before exiting; if the grace period is too short the
    * kubelet sends SIGKILL mid-write, which truncates the append-only file and
@@ -243,3 +252,15 @@ export const safeToEvictAnnotations = (
     safeToEvict ?? false,
   ).apply((v) => (v ? 'true' : 'false')),
 });
+
+/**
+ * The chart's pod-level `podAnnotations` value, spread into the pod values.
+ * Returns nothing when `annotatePodsSafeToEvict` is `false`, so the rendered
+ * pod template matches pre-2.21.10 exactly.
+ */
+export const podSafeToEvictAnnotations = (
+  args: Pick<CommonK8sRedisArgs, 'safeToEvict' | 'annotatePodsSafeToEvict'>,
+): { podAnnotations?: Record<string, Output<string>> } =>
+  args.annotatePodsSafeToEvict === false
+    ? {}
+    : { podAnnotations: safeToEvictAnnotations(args.safeToEvict) };
