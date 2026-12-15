@@ -35,6 +35,17 @@ export type ProbeConfig = Input<{
 
 export type K8sRedisSentinelArgs = CommonK8sRedisArgs & {
   spot?: Spot;
+  /**
+   * How strictly the Redis pods keep to separate nodes (the chart's
+   * `podAntiAffinityPreset`). `soft`, the chart default, lets two pods share a
+   * node when the scheduler finds it easier; losing that node then takes two
+   * of the three Sentinels with it, so the survivors have no quorum and
+   * cannot fail over. `hard` never puts two pods of the set on one node, at
+   * the cost of a pod staying Pending until a free node exists.
+   *
+   * Only applies without spot: a spot node affinity replaces the preset.
+   */
+  podAntiAffinity?: 'soft' | 'hard';
   probes?: {
     startup?: ProbeConfig;
     liveness?: ProbeConfig;
@@ -172,6 +183,9 @@ export class KubernetesSentinel extends ComponentResource {
                 replicaCount: args?.replicas,
                 tolerations,
                 affinity,
+                ...(args.podAntiAffinity && {
+                  podAntiAffinityPreset: args.podAntiAffinity,
+                }),
                 ...(startupProbe && { startupProbe }),
                 ...(livenessProbe && { livenessProbe }),
                 ...(readinessProbe && { readinessProbe }),
