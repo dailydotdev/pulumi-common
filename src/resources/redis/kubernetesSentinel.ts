@@ -46,6 +46,22 @@ export type K8sRedisSentinelArgs = CommonK8sRedisArgs & {
    * Only applies without spot: a spot node affinity replaces the preset.
    */
   podAntiAffinity?: 'soft' | 'hard';
+  /**
+   * Seconds a restarted pod must stay Ready before the StatefulSet restarts
+   * the next one (the chart's `replica.minReadySeconds`). The Bitnami pods
+   * report Ready before a replica has finished its full resync from the
+   * primary, so without a wait a roll can restart the primary while neither
+   * replica holds a full copy, and Sentinel then has no replica to promote.
+   * Set it above the time a full resync takes.
+   */
+  minReadySeconds?: number;
+  /**
+   * How long Pulumi waits for the chart's resources (the StatefulSet roll)
+   * before failing the update, via the `pulumi.com/timeoutSeconds`
+   * annotation. The provider default is 10 minutes, which a roll with
+   * `minReadySeconds` outlasts.
+   */
+  rolloutTimeoutSeconds?: number;
   probes?: {
     startup?: ProbeConfig;
     liveness?: ProbeConfig;
@@ -116,7 +132,12 @@ export class KubernetesSentinel extends ComponentResource {
             maxMemoryPercentage: args.maxMemoryPercentage,
             memorySizeGb: args.memorySizeGb,
           }),
-          commonAnnotations: safeToEvictAnnotations(args.safeToEvict),
+          commonAnnotations: {
+            ...safeToEvictAnnotations(args.safeToEvict),
+            ...(args.rolloutTimeoutSeconds !== undefined && {
+              'pulumi.com/timeoutSeconds': `${args.rolloutTimeoutSeconds}`,
+            }),
+          },
           commonLabels: commonLabels,
 
           metrics: all([args.metrics]).apply(([metrics]) => ({
@@ -181,6 +202,9 @@ export class KubernetesSentinel extends ComponentResource {
               return {
                 ...redisInstance,
                 replicaCount: args?.replicas,
+                ...(args.minReadySeconds !== undefined && {
+                  minReadySeconds: args.minReadySeconds,
+                }),
                 tolerations,
                 affinity,
                 ...(args.podAntiAffinity && {
