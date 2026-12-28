@@ -27,7 +27,7 @@
     "knex": "^3.3.0",
     "mysql": "^2.18.1",
     "pg": "^8.17.2",
-    "yaml": "^2.8.2"
+    "yaml": "^2.9.1"
   },
   "devDependencies": {
     "@eslint/config-helpers": "^0.5.1",
